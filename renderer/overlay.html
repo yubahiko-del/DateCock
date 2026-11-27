@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>Clock Overlay</title>
+<style>
+html,body{margin:0;height:100%;background:transparent;overflow:hidden}
+#host{position:fixed;inset:0;overflow:hidden}
+/* 時計ウィンドウを動かせる状態のとき：枠を表示し、ドラッグで移動できる */
+body.drag #host{-webkit-app-region:drag;background:rgba(255,255,255,.10);outline:1px dashed rgba(255,255,255,.7);outline-offset:-1px}
+</style>
+</head>
+<body>
+<div id="host"></div>
+<script src="/static/shared.js"></script>
+<script src="/static/stage.js"></script>
+<script src="/static/overlay.js"></script>
+</body>
+</html>

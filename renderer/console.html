@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline' *; img-src * data: blob:; media-src * blob:; font-src * data:; connect-src 'none'">
+<title>日付時計 設定</title>
+<style>
+:root{color-scheme:dark;--bg:#12141a;--p:#1c2029;--p2:#262c39;--ln:#343b4c;--tx:#e9ecf2;--mu:#9ba5b8;--ac:#46c2ff;--ac2:#1f6f9e}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--tx);font:14px/1.5 "Segoe UI","Hiragino Sans","Yu Gothic UI",Meiryo,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+h2,h4{margin:0}
+button{font:inherit;color:var(--tx);background:var(--p2);border:1px solid var(--ln);border-radius:8px;padding:5px 11px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--ac)}
+button:disabled{opacity:.4;cursor:default}
+button.pri{background:var(--ac2);border-color:var(--ac);font-weight:600}
+button.on{background:var(--ac2);border-color:var(--ac)}
+input,select,textarea{font:inherit;color:var(--tx);background:#12151c;border:1px solid var(--ln);border-radius:6px;padding:4px 8px;min-width:0}
+input[type=color]{padding:0;height:28px;width:48px;background:none}
+input[type=checkbox]{width:16px;height:16px}
+textarea{width:100%;resize:vertical}
+.hint{color:var(--mu);font-size:12px;margin:6px 0 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row input[type=range]{flex:1;min-width:70px}
+.sp{flex:1}
+.chip{display:inline-block;padding:1px 8px;border:1px solid var(--ln);border-radius:20px;color:var(--mu);font-size:12px}
+
+header{flex:none;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:8px 16px;border-bottom:1px solid var(--ln);background:var(--p)}
+header h1{font-size:17px;margin:0}
+#guide{flex:none;display:flex;gap:12px;align-items:center;margin:8px 14px 0;padding:6px 12px;border:1px solid var(--ac2);background:#14283a;border-radius:10px;font-size:13px}
+#guide[hidden]{display:none}
+#guide span{flex:1}
+#guide b{color:var(--ac)}
+
+/* 3ペイン：左=部品、中央=プレビュー、下=操作ドック */
+#app{flex:1;min-height:0;display:grid;grid-template-columns:292px minmax(0,1fr);gap:10px;padding:10px 14px}
+#side{min-height:0;display:flex;flex-direction:column;background:var(--p);border:1px solid var(--ln);border-radius:12px;padding:10px}
+#side h2{font-size:14px;color:var(--ac);margin-bottom:6px}
+.addgrid{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:8px}
+.addgrid button{padding:4px 6px;font-size:13px;text-align:left}
+#layers{flex:1;min-height:60px;overflow:auto;border:1px solid var(--ln);border-radius:8px;padding:4px;background:#161a22}
+.lay{display:flex;gap:2px;align-items:center;border:1px solid transparent;border-radius:7px;padding:1px 2px}
+.lay.on{background:#1d3a52;border-color:var(--ac)}
+.rzbox{position:absolute;pointer-events:none;border:1px dashed #6fc3ff;box-sizing:border-box;z-index:50}
+.rzh{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;background:#fff;border:2px solid #1e90ff;border-radius:3px;pointer-events:auto;box-sizing:border-box}
+.rz-nw,.rz-se{cursor:nwse-resize}.rz-ne,.rz-sw{cursor:nesw-resize}.rz-e{cursor:ew-resize}.rz-s{cursor:ns-resize}
+.lay.drop-above{box-shadow:0 -3px 0 #6fdc8c}
+.lay.drop-below{box-shadow:0 3px 0 #6fdc8c}
+.lay.drop-into{background:#2a4a2a;border-color:#6fdc8c}
+.addgrid button[draggable=true]{cursor:grab}
+.lay.drop{background:#2a4a2a;border-color:#6fdc8c}
+.lay.ind{margin-left:20px}
+.lay button{background:none;border:none;padding:2px 5px;border-radius:6px}
+.lay button:hover{background:var(--p2)}
+.lay .nm{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 4px}
+.lay .nm.off{opacity:.4}
+.lay .lk{opacity:.35}
+.lay .lk.act{opacity:1}
+.sidebtns{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.sidebtns button{padding:4px 8px;font-size:12px}
+
+#main{min-height:0;display:flex;flex-direction:column;gap:8px}
+#boards{flex:none;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#boards .bt{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--ln);background:var(--p2);border-radius:8px;padding:2px 3px 2px 9px;cursor:pointer;font-size:13px}
+#boards .bt.on{background:#1d3a52;border-color:var(--ac)}
+#boards .bt.off .bn{opacity:.5;text-decoration:line-through}
+#boards .bt button{padding:1px 6px;font-size:12px}
+#boards input{width:130px}
+#pvbar{flex:none;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#drawTools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:4px 10px;border:1px solid var(--ac2);border-radius:10px;background:#14283a}
+#drawTools[hidden]{display:none}
+#pvwrap{flex:1;min-height:150px;display:flex;align-items:center;justify-content:center;background:var(--p);border:1px solid var(--ln);border-radius:12px;overflow:hidden}
+#pv{position:relative;border:1px solid var(--ln);overflow:hidden;flex:none;user-select:none}
+.marq{position:absolute;border:1px solid var(--ac);background:rgba(70,194,255,.15);pointer-events:none;z-index:6}
+.drawcap{position:absolute;inset:0;z-index:5;cursor:crosshair;touch-action:none}
+
+#dock{flex:none;height:clamp(250px,41vh,440px);display:flex;flex-direction:column;background:var(--p);border:1px solid var(--ln);border-radius:12px}
+.tabs{flex:none;display:flex;flex-wrap:wrap;gap:4px;padding:8px 10px 0;border-bottom:1px solid var(--ln)}
+.tabs button{border-radius:8px 8px 0 0;border-bottom:none;padding:5px 14px;background:transparent}
+.tabs button.on{background:var(--ac2);font-weight:600}
+.panel{flex:1;min-height:0;overflow:auto;padding:10px 12px}
+.panel[hidden]{display:none}
+.subtabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.subtabs button{border-radius:20px;padding:3px 13px;font-size:13px}
+.partbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.partbar .ttl{font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(285px,1fr));gap:10px;align-items:start}
+.grp{border:1px solid var(--ln);border-radius:10px;padding:8px 11px 10px;background:#181c25}
+.grp h4{font-size:12px;color:var(--ac);margin-bottom:4px;letter-spacing:.03em}
+.f{display:grid;grid-template-columns:104px minmax(0,1fr);gap:6px;align-items:center;margin:4px 0}
+.f>label{color:var(--mu);font-size:12px}
+.f input[type=text],.f input[type=number],.f select{width:100%}
+.tog{display:flex;gap:8px;align-items:flex-start;margin:6px 0}
+.tog small{display:block;color:var(--mu);font-size:12px}
+.fnt{display:flex;gap:6px;align-items:center;padding:3px 0;border-bottom:1px solid var(--ln)}
+.fnt span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fnt small{color:var(--mu)}
+.fontlist{max-height:190px;overflow:auto}
+.tstrip{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px}
+.tcard{flex:none;width:210px;background:var(--p2);border:1px solid var(--ln);border-radius:10px;padding:8px}
+.tcard .th{position:relative;width:100%;border-radius:6px;overflow:hidden;border:1px solid var(--ln)}
+.tcard.mine{border-color:#d9a93b}
+.tcard .tn{font-size:13px;margin:5px 0 4px}
+.tcard .row{gap:6px}
+.tcard button{padding:3px 9px;font-size:12px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0b0d12;border:1px solid var(--ac);padding:8px 16px;border-radius:10px;z-index:99;max-width:90vw}
+ol.hint{padding-left:20px;margin:4px 0 8px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🕒 日付時計</h1>
+  <div class="row">
+    <button id="btnVis" class="pri" title="画面に出ているウィンドウを隠したり、出したりします"></button>
+    <button id="btnMove" title="ウィンドウを画面のどこに置くか、ドラッグで動かします"></button>
+    <button id="btnQuit" title="アプリを完全に終了します（ウィンドウもすべて消えます）">アプリを終了</button>
+    <button id="btnExport" title="今の設定を1つのファイルに保存します（バックアップ用）">設定を書き出し</button>
+    <button id="btnImport" title="書き出した設定ファイルを読み込みます">設定を読み込み</button>
+  </div>
+</header>
+
+<div id="guide">
+  <span><b>使い方</b>　① 下の「テンプレート」から選ぶ　② プレビューや左の一覧で部品を選んで、下の「部品の設定」で直す　③ 上の「ウィンドウを動かす」で画面の好きな場所へ　／　<b>Ctrl+クリック</b>で複数選択、<b>空いたところをドラッグ</b>で囲んで選択</span>
+  <button id="guideClose">閉じる</button>
+</div>
+
+<div id="app">
+  <aside id="side">
+    <h2>部品 <span class="hint" style="display:inline">（上ほど手前）</span></h2>
+    <div class="addgrid">
+      <button data-add="clock">🕒 日付/時計</button>
+      <button data-add="text">🅣 文字</button>
+      <button data-add="shape">◼ 図形・枠</button>
+      <button data-add="image">🖼 画像 / GIF</button>
+      <button data-add="video">🎞 動画</button>
+      <button data-add="group">📁 フォルダ</button>
+    </div>
+    <div id="layers"></div>
+    <div class="sidebtns">
+      <button id="bFront" title="選択中の部品を手前へ">↑ 手前へ</button>
+      <button id="bBack" title="選択中の部品を奥へ">↓ 奥へ</button>
+      <button id="bDup" title="複製 (Ctrl+D)">⧉ 複製</button>
+      <button id="bDel" title="削除 (Delete)">🗑 削除</button>
+      <button id="bGroup" title="選んだ部品をフォルダにまとめる (Ctrl+G)">📁 まとめる</button>
+      <button id="bUngroup" title="フォルダを解除 (Ctrl+Shift+G)">📂 解除</button>
+    </div>
+    <p class="hint">🔓＝鍵（ロック）：かけた部品はプレビューで動かせません。　👁＝隠す。　Ctrl/Shift+クリックで複数選択。部品をフォルダの行へドラッグすると中に入ります。</p>
+  </aside>
+
+  <section id="main">
+    <div id="boards"></div>
+    <div id="pvbar">
+      <span class="chip" id="canvasInfo"></span>
+      <button id="btnUndo" title="元に戻す (Ctrl+Z)">↶ 元に戻す</button>
+      <button id="btnRedo" title="やり直す (Ctrl+Y)">↷ やり直す</button>
+      <span class="sp"></span>
+      <div id="drawTools" hidden>
+        <button id="dtPen" class="on">ペン</button>
+        <button id="dtEr">消しゴム</button>
+        <span class="hint" style="margin:0">色</span><input id="dcol" type="color" value="#ff4f9a">
+        <span class="hint" style="margin:0">太さ</span><input id="dw" type="range" min="1" max="60" value="6" style="width:90px"><span id="dwV" class="hint" style="margin:0;width:22px">6</span>
+        <span class="hint" style="margin:0">濃さ</span><input id="da" type="range" min="0.1" max="1" step="0.05" value="1" style="width:70px">
+        <button id="dtUndo">1本消す</button>
+        <button id="dtClear">全部消す</button>
+        <button id="dtDone" class="pri">描き終わる</button>
+      </div>
+      <button id="btnDraw" title="プレビューに直接絵や線を描きます">✏️ 手描き</button>
+    </div>
+    <div id="pvwrap"><div id="pv"></div></div>
+
+    <div id="dock">
+      <div class="tabs">
+        <button id="tb-tpl">🎨 テンプレート</button>
+        <button id="tb-part">✏️ 部品の設定</button>
+        <button id="tb-canvas">🖼 背景・キャンバス</button>
+        <button id="tb-anim">✨ 表示・アニメ</button>
+        <button id="tb-win">📺 ウィンドウ・OBS</button>
+        <button id="tb-font">🔤 フォント</button>
+      </div>
+
+      <div id="tab-tpl" class="panel">
+        <p class="hint" style="margin:0 0 8px">「これにする」＝今の部品と入れ替え、「追加」＝今の部品を残したまま重ねる。横にスクロールできます。</p>
+        <div class="row" style="margin:0 0 8px;flex-wrap:wrap"><b style="color:var(--ac)">★ 自分のテンプレート</b>
+          <input type="text" id="utName" placeholder="名前を入れて保存" style="width:180px">
+          <button id="utAll" class="pri">ウィンドウ全体をテンプレートに保存</button>
+          <button id="utSel">選択中の部品を部品テンプレートに保存</button>
+          <span class="hint" style="margin:0">全体のテンプレートは下の一覧の先頭に、部品テンプレートはさらに下に並びます。</span></div>
+        <div id="tpls" class="tstrip"></div>
+        <div class="row" style="margin:6px 0 4px"><b style="color:var(--ac)">🧩 部品テンプレート</b><span class="hint" style="margin:0">クリックで追加 ／ 左の一覧の好きな層やプレビューへドラッグして置けます</span></div>
+        <div id="ptpls" class="tstrip"></div>
+      </div>
+
+      <div id="tab-part" class="panel" hidden>
+        <div id="partBar" class="partbar"></div>
+        <div id="subTabs" class="subtabs"></div>
+        <div id="props" class="grid"></div>
+      </div>
+
+      <div id="tab-anim" class="panel" hidden>
+        <div id="animBox" class="grid"></div>
+      </div>
+
+      <div id="tab-canvas" class="panel" hidden>
+        <div class="grid">
+          <div class="grp">
+            <h4>キャンバス（表示する範囲の大きさ）</h4>
+            <div class="row">
+              <input id="cw" type="number" min="100" max="7680" style="width:88px"> ×
+              <input id="ch" type="number" min="50" max="4320" style="width:88px"> px
+            </div>
+            <div class="f" style="margin-top:8px"><label>サイズ例</label>
+              <select id="cpre">
+                <option value="">選んでください…</option>
+                <option value="640x220">時計用 640×220</option>
+                <option value="400x120">小さめ 400×120</option>
+                <option value="1280x720">OBS 1280×720</option>
+                <option value="1920x1080">OBS 1920×1080</option>
+                <option value="1080x1920">縦配信 1080×1920</option>
+              </select>
+            </div>
+            <p class="hint">時計・文字・画像を置ける範囲です。ウィンドウやOBSの表示は、この縦横比のまま拡大・縮小されます。</p>
+          </div>
+          <div class="grp">
+            <h4>背景</h4>
+            <div class="f"><label>背景の色</label><div class="row"><input id="cbg" type="color"><span class="hint" style="margin:0">濃さ</span><input id="cba" type="range" min="0" max="1" step="0.05"><span id="cbaV" class="hint" style="margin:0;width:34px"></span></div></div>
+            <div class="f"><label>角の丸み(px)</label><input id="cbr" type="number" min="0" max="2000"></div>
+            <p class="hint">濃さが0なら完全に透明です（初期設定）。市松模様はプレビュー上の透明部分の表示で、実際の画面には出ません。</p>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-win" class="panel" hidden>
+        <div class="grid">
+          <div class="grp">
+            <h4>ウィンドウ（画面に出る表示）</h4>
+            <div id="prefs"></div>
+            <div class="row" style="margin-top:6px">
+              <button id="btnFit">キャンバスのサイズに合わせる</button>
+              <button id="btnCenter">画面の上中央へ</button>
+            </div>
+          </div>
+          <div class="grp">
+            <h4>OBSで使う</h4>
+            <ol class="hint">
+              <li>OBSの「ソース」＋ →「ブラウザ」を追加</li>
+              <li>URL欄に下のURLを貼り付け、「ローカルファイル」はオフのまま</li>
+              <li>幅・高さをキャンバスと同じ値（<span id="obsSize"></span>）にする</li>
+            </ol>
+            <div class="row"><input id="obsUrl" type="text" readonly style="flex:1"><button id="obsCopy">コピー</button></div>
+            <p class="hint">・このURLのページは表示専用で、この設定画面は含まれません。<br>・アプリが起動している間だけ表示されます。背景は透過され、設定の変更はすぐ反映されます。<br>・動画はWebM形式が一番安定します（MP4はOBSの版によって再生できないことがあります）。</p>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-font" class="panel" hidden>
+        <div class="grid">
+          <div class="grp">
+            <h4>使えるフォント</h4>
+            <div id="fonts" class="fontlist"></div>
+            <div class="row" style="margin-top:8px"><button id="fontReset">初期フォントを復元</button></div>
+          </div>
+          <div class="grp">
+            <h4>フォントを追加</h4>
+            <div class="f"><label>フォントファイル</label><button id="ffPick">ファイルを選ぶ(.ttf .otf .woff2)</button></div>
+            <div class="f"><label>インストール済み</label><div class="row"><input id="sfName" type="text" placeholder="PCにあるフォント名" style="flex:1"><button id="sfAdd">追加</button></div></div>
+            <div class="f"><label>Google Fonts</label><div class="row"><input id="gfName" type="text" placeholder="例: Kaisei Decol" style="flex:1"><button id="gfAdd">追加</button></div></div>
+            <p class="hint">・フォントファイルはアプリに取り込まれ、ウィンドウとOBSの両方で使えます。<br>・Google Fontsはネット接続が必要です。<br>・追加したフォントは「部品の設定」→「文字」→「フォント」から選べます。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+<script src="shared.js"></script>
+<script src="stage.js"></script>
+<script src="templates.js"></script>
+<script src="console.js"></script>
+</body>
+</html>
